@@ -1,14 +1,19 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   Baby,
+  Bell,
+  Building2,
   CalendarCheck,
+  CalendarDays,
   Check,
   ChevronDown,
   Clock3,
+  Edit3,
   Heart,
   MapPin,
   Menu,
+  MessageSquare,
   Phone,
   Scissors,
   Search,
@@ -18,6 +23,7 @@ import {
   Users,
   Wallet,
   Waves,
+  XCircle,
 } from 'lucide-react';
 import './styles.css';
 
@@ -383,6 +389,53 @@ const masters = [
   },
 ];
 
+const salons = [
+  {
+    id: 'kosa',
+    name: 'Kosa Studio',
+    city: 'Новосибирск',
+    district: 'Центр',
+    address: 'Горский микрорайон, 1',
+    admin: 'Ольга Смирнова',
+    masterIds: [1, 3, 11, 12],
+  },
+  {
+    id: 'beauty-point',
+    name: 'Beauty Point',
+    city: 'Новосибирск',
+    district: 'Горский',
+    address: 'ул. Немировича-Данченко',
+    admin: 'Екатерина Ли',
+    masterIds: [2, 13],
+  },
+  {
+    id: 'relax-lab',
+    name: 'Relax Lab',
+    city: 'Новосибирск',
+    district: 'Заельцовский',
+    address: 'ул. Дуси Ковальчук',
+    admin: 'Марина Ветрова',
+    masterIds: [5, 6, 10],
+  },
+];
+
+const today = '2026-05-21';
+
+const initialAppointments = [
+  { id: 101, salonId: 'kosa', masterId: 1, serviceId: 'haircut', client: 'Екатерина Романова', phone: '+7 913 111-22-33', date: '2026-05-21', time: '10:30', duration: 60, status: 'confirmed', note: 'Стрижка до плеч, нужна консультация по форме.' },
+  { id: 102, salonId: 'kosa', masterId: 3, serviceId: 'manicure', client: 'Алина Петрова', phone: '+7 913 222-33-44', date: '2026-05-21', time: '11:15', duration: 80, status: 'confirmed', note: 'Маникюр с укреплением, нюд.' },
+  { id: 103, salonId: 'kosa', masterId: 11, serviceId: 'makeup', client: 'Дарья Новикова', phone: '+7 913 333-44-55', date: '2026-05-21', time: '14:00', duration: 90, status: 'confirmed', note: 'Вечерний образ для мероприятия.' },
+  { id: 104, salonId: 'kosa', masterId: 12, serviceId: 'pedicure', client: 'Мария Егорова', phone: '+7 913 444-55-66', date: '2026-05-21', time: '19:00', duration: 90, status: 'pending', note: 'Клиент просил подтвердить за 2 часа.' },
+  { id: 105, salonId: 'beauty-point', masterId: 2, serviceId: 'haircut', client: 'Илья Орлов', phone: '+7 913 555-66-77', date: '2026-05-21', time: '13:00', duration: 50, status: 'confirmed', note: 'Мужская стрижка, короткие виски.' },
+  { id: 106, salonId: 'relax-lab', masterId: 5, serviceId: 'massage', client: 'Сергей Фомин', phone: '+7 913 666-77-88', date: '2026-05-21', time: '15:30', duration: 70, status: 'confirmed', note: 'Болит спина после тренировки.' },
+  { id: 107, salonId: 'kosa', masterId: 1, serviceId: 'coloring', client: 'Валерия Белая', phone: '+7 913 777-88-99', date: '2026-05-22', time: '12:00', duration: 150, status: 'confirmed', note: 'Тонирование и уход.' },
+  { id: 108, salonId: 'kosa', masterId: 3, serviceId: 'brows', client: 'Оксана Ларионова', phone: '+7 913 888-99-00', date: '2026-05-24', time: '16:20', duration: 40, status: 'confirmed', note: 'Коррекция и окрашивание бровей.' },
+  { id: 109, salonId: 'kosa', masterId: 12, serviceId: 'manicure', client: 'Кристина Миронова', phone: '+7 913 123-45-67', date: '2026-05-27', time: '18:30', duration: 90, status: 'confirmed', note: 'Дизайн, референс в телефоне.' },
+  { id: 110, salonId: 'kosa', masterId: 11, serviceId: 'haircut', client: 'София Громова', phone: '+7 913 234-56-78', date: '2026-05-29', time: '10:00', duration: 70, status: 'confirmed', note: 'Детская стрижка.' },
+  { id: 111, salonId: 'beauty-point', masterId: 13, serviceId: 'massage', client: 'Павел Андреев', phone: '+7 913 345-67-89', date: '2026-05-30', time: '20:10', duration: 60, status: 'confirmed', note: 'Шея и плечи.' },
+  { id: 112, salonId: 'relax-lab', masterId: 6, serviceId: 'spa', client: 'Анна Гусева', phone: '+7 913 456-78-90', date: '2026-05-31', time: '18:20', duration: 100, status: 'pending', note: 'SPA-уход, подарочный сертификат.' },
+];
+
 const rub = new Intl.NumberFormat('ru-RU');
 
 function slotToMinutes(slot) {
@@ -436,6 +489,8 @@ function getFilteredMasters(filters) {
 
 function App() {
   const [activePage, setActivePage] = useState('booking');
+  const [appointments, setAppointments] = useState(initialAppointments);
+  const [masterPortalFocus, setMasterPortalFocus] = useState(null);
   const [filters, setFilters] = useState({
     city: 'Новосибирск',
     district: 'Любой район',
@@ -476,6 +531,30 @@ function App() {
     alert(`Запись подтверждена: ${master.name}, ${serviceName(serviceId)}, ${master.slot}.`);
   }
 
+  function updateAppointment(id, patch) {
+    setAppointments((current) => current.map((appointment) => (
+      appointment.id === id ? { ...appointment, ...patch } : appointment
+    )));
+  }
+
+  function createAppointment(appointment) {
+    setAppointments((current) => [...current, appointment]);
+    setMasterPortalFocus({ masterId: appointment.masterId, appointmentId: appointment.id });
+  }
+
+  function cancelAppointment(id) {
+    updateAppointment(id, { status: 'cancelled' });
+  }
+
+  function notifyClient(appointment) {
+    alert(`Клиенту ${appointment.client} отправлено уведомление: ${serviceName(appointment.serviceId)} ${appointment.date} в ${appointment.time}.`);
+  }
+
+  function notifyMaster(appointment) {
+    const master = masters.find((item) => item.id === appointment.masterId);
+    alert(`Мастеру ${master?.name} отправлено сообщение по записи клиента ${appointment.client}.`);
+  }
+
   return (
     <main className="app-shell">
       <Header activePage={activePage} onNavigate={setActivePage} />
@@ -498,6 +577,24 @@ function App() {
       )}
       {activePage === 'services' && <ServicesPage onPick={(serviceId) => { updateFilter('service', serviceId); setActivePage('booking'); }} />}
       {activePage === 'masters' && <MastersPage onBook={book} />}
+      {activePage === 'masterPortal' && (
+        <MasterPortal
+          appointments={appointments}
+          focus={masterPortalFocus}
+          onCancel={cancelAppointment}
+          onNotifyClient={notifyClient}
+        />
+      )}
+      {activePage === 'adminPortal' && (
+        <AdminPortal
+          appointments={appointments}
+          onCreate={createAppointment}
+          onUpdate={updateAppointment}
+          onCancel={cancelAppointment}
+          onNotifyClient={notifyClient}
+          onNotifyMaster={notifyMaster}
+        />
+      )}
     </main>
   );
 }
@@ -516,6 +613,8 @@ function Header({ activePage, onNavigate }) {
         <button className={activePage === 'booking' ? 'active' : ''} type="button" onClick={() => onNavigate('booking')}>Подбор</button>
         <button className={activePage === 'services' ? 'active' : ''} type="button" onClick={() => onNavigate('services')}>Услуги</button>
         <button className={activePage === 'masters' ? 'active' : ''} type="button" onClick={() => onNavigate('masters')}>Мастера</button>
+        <button className={activePage === 'masterPortal' ? 'active' : ''} type="button" onClick={() => onNavigate('masterPortal')}>Мастеру</button>
+        <button className={activePage === 'adminPortal' ? 'active' : ''} type="button" onClick={() => onNavigate('adminPortal')}>Администратору</button>
       </nav>
       <a className="phone-link" href="tel:+73830000000"><Phone size={17} /> +7 383 000-00-00</a>
       <button className="menu-button" type="button" aria-label="Меню"><Menu size={22} /></button>
@@ -764,6 +863,455 @@ function PageHero({ overline, title, text }) {
       <p>{text}</p>
     </header>
   );
+}
+
+function MasterPortal({ appointments, focus, onCancel, onNotifyClient }) {
+  const [masterId, setMasterId] = useState(1);
+  const [selectedId, setSelectedId] = useState(null);
+  const master = masters.find((item) => item.id === Number(masterId));
+  const masterAppointments = appointments.filter((appointment) => appointment.masterId === Number(masterId));
+  const todayAppointments = masterAppointments
+    .filter((appointment) => appointment.date === today)
+    .sort((a, b) => a.time.localeCompare(b.time));
+  const selected = masterAppointments.find((appointment) => appointment.id === selectedId) || todayAppointments[0] || masterAppointments[0];
+
+  useEffect(() => {
+    if (!focus) return;
+    setMasterId(focus.masterId);
+    setSelectedId(focus.appointmentId);
+  }, [focus]);
+
+  return (
+    <section className="portal-page">
+      <PageHero
+        overline="Кабинет мастера"
+        title="Личное расписание и управление записью"
+        text="Мастер видит записи на сегодня, календарь месяца, карточку клиента и может отменить запись или отправить уведомление клиенту."
+      />
+
+      <div className="portal-layout">
+        <aside className="portal-panel">
+          <PanelTitle overline="Профиль" title={master?.name || 'Мастер'} text={master?.specialization || 'Выберите мастера для просмотра расписания.'} />
+          {focus?.masterId === Number(masterId) && (
+            <div className="sync-notice">
+              <Bell size={18} />
+              Новая запись от администратора уже привязана к этому мастеру и выделена в расписании.
+            </div>
+          )}
+          <SelectField
+            label="Выбрать мастера"
+            value={String(masterId)}
+            onChange={(value) => setMasterId(Number(value))}
+            options={masters.map((item) => ({ value: String(item.id), label: item.name }))}
+          />
+          <div className="portal-stat-list">
+            <PortalStat label="Записей сегодня" value={todayAppointments.filter((item) => item.status !== 'cancelled').length} />
+            <PortalStat label="Записей в мае" value={masterAppointments.filter((item) => item.status !== 'cancelled').length} />
+            <PortalStat label="Отменено" value={masterAppointments.filter((item) => item.status === 'cancelled').length} />
+          </div>
+        </aside>
+
+        <section className="portal-workspace">
+          <div className="portal-block">
+            <div className="portal-block-head">
+              <div>
+                <span className="overline">Сегодня</span>
+                <h2>Расписание на 20 мая</h2>
+              </div>
+              <CalendarCheck size={34} />
+            </div>
+            <div className="timeline-list">
+              {todayAppointments.length ? todayAppointments.map((appointment) => (
+                <AppointmentRow
+                  key={appointment.id}
+                  appointment={appointment}
+                  active={selected?.id === appointment.id}
+                  onClick={() => setSelectedId(appointment.id)}
+                />
+              )) : <EmptyMini text="На сегодня записей нет." />}
+            </div>
+          </div>
+
+          <div className="portal-grid two">
+            <MonthCalendar appointments={masterAppointments} onSelect={setSelectedId} selectedId={selected?.id} />
+            <AppointmentDetails
+              appointment={selected}
+              onCancel={onCancel}
+              onNotifyClient={onNotifyClient}
+              mode="master"
+            />
+          </div>
+        </section>
+      </div>
+    </section>
+  );
+}
+
+function AdminPortal({ appointments, onCreate, onUpdate, onCancel, onNotifyClient, onNotifyMaster }) {
+  const [salonId, setSalonId] = useState('kosa');
+  const [selectedId, setSelectedId] = useState(null);
+  const salon = salons.find((item) => item.id === salonId);
+  const salonAppointments = appointments
+    .filter((appointment) => appointment.salonId === salonId)
+    .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+  const todaySalonAppointments = salonAppointments.filter((appointment) => appointment.date === today);
+  const selected = salonAppointments.find((appointment) => appointment.id === selectedId) || todaySalonAppointments[0] || salonAppointments[0];
+
+  return (
+    <section className="portal-page">
+      <PageHero
+        overline="Кабинет администратора"
+        title="Расписание салона, сотрудники и записи"
+        text="Администратор выбирает салон, видит записи всех мастеров, редактирует время и статус, отменяет запись и отправляет сообщения клиентам или мастерам."
+      />
+
+      <div className="portal-layout">
+        <aside className="portal-panel">
+          <PanelTitle overline="Салон" title={salon?.name || 'Салон'} text={`${salon?.city}, ${salon?.address}. Администратор: ${salon?.admin}.`} />
+          <SelectField
+            label="Рабочий салон"
+            value={salonId}
+            onChange={setSalonId}
+            options={salons.map((item) => ({ value: item.id, label: `${item.name} · ${item.city}` }))}
+          />
+          <div className="portal-stat-list">
+            <PortalStat label="Записей сегодня" value={todaySalonAppointments.length} />
+            <PortalStat label="Мастеров" value={salon?.masterIds.length || 0} />
+            <PortalStat label="Ожидают подтверждения" value={salonAppointments.filter((item) => item.status === 'pending').length} />
+          </div>
+          <NewAppointmentForm
+            salon={salon}
+            appointments={appointments}
+            onCreate={(appointment) => {
+              onCreate(appointment);
+              setSelectedId(appointment.id);
+            }}
+          />
+        </aside>
+
+        <section className="portal-workspace">
+          <div className="portal-block">
+            <div className="portal-block-head">
+              <div>
+                <span className="overline">Салон сегодня</span>
+                <h2>Все записи сотрудников</h2>
+              </div>
+              <Building2 size={34} />
+            </div>
+            <div className="salon-schedule-grid">
+              {(salon?.masterIds || []).map((id) => {
+                const master = masters.find((item) => item.id === id);
+                const items = todaySalonAppointments.filter((appointment) => appointment.masterId === id);
+                return (
+                  <div className="salon-column" key={id}>
+                    <h3>{master?.name}</h3>
+                    {items.length ? items.map((appointment) => (
+                      <AppointmentRow
+                        key={appointment.id}
+                        appointment={appointment}
+                        compact
+                        active={selected?.id === appointment.id}
+                        onClick={() => setSelectedId(appointment.id)}
+                      />
+                    )) : <EmptyMini text="Свободно" />}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="portal-grid two">
+            <AdminAppointmentList appointments={salonAppointments} selectedId={selected?.id} onSelect={setSelectedId} />
+            <AdminEditor
+              appointment={selected}
+              onUpdate={onUpdate}
+              onCancel={onCancel}
+              onNotifyClient={onNotifyClient}
+              onNotifyMaster={onNotifyMaster}
+            />
+          </div>
+        </section>
+      </div>
+    </section>
+  );
+}
+
+function PortalStat({ label, value }) {
+  return (
+    <div className="portal-stat">
+      <span>{label}</span>
+      <b>{value}</b>
+    </div>
+  );
+}
+
+function AppointmentRow({ appointment, active, compact = false, onClick }) {
+  const master = masters.find((item) => item.id === appointment.masterId);
+  return (
+    <button type="button" className={`appointment-row ${active ? 'active' : ''} ${compact ? 'compact' : ''}`} onClick={onClick}>
+      <span className="appointment-time">{appointment.time}</span>
+      <div>
+        <b>{appointment.client}</b>
+        <small>{serviceName(appointment.serviceId)} · {master?.name}</small>
+      </div>
+      <StatusBadge status={appointment.status} />
+    </button>
+  );
+}
+
+function StatusBadge({ status }) {
+  const labels = {
+    confirmed: 'подтверждена',
+    pending: 'ожидает',
+    cancelled: 'отменена',
+  };
+  return <span className={`status-badge ${status}`}>{labels[status] || status}</span>;
+}
+
+function MonthCalendar({ appointments, selectedId, onSelect }) {
+  const days = Array.from({ length: 31 }, (_, index) => index + 1);
+  return (
+    <div className="portal-block">
+      <div className="portal-block-head">
+        <div>
+          <span className="overline">Май 2026</span>
+          <h2>Расписание на месяц</h2>
+        </div>
+        <CalendarDays size={34} />
+      </div>
+      <div className="month-grid">
+        {days.map((day) => {
+          const date = `2026-05-${String(day).padStart(2, '0')}`;
+          const dayAppointments = appointments.filter((appointment) => appointment.date === date);
+          return (
+            <button
+              key={day}
+              type="button"
+              className={`month-day ${dayAppointments.length ? 'has-items' : ''}`}
+              onClick={() => dayAppointments[0] && onSelect(dayAppointments[0].id)}
+            >
+              <b>{day}</b>
+              <span>{dayAppointments.filter((item) => item.status !== 'cancelled').length || ''}</span>
+              {dayAppointments.some((item) => item.id === selectedId) && <i />}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function AppointmentDetails({ appointment, onCancel, onNotifyClient, mode }) {
+  if (!appointment) return <EmptyMini text="Выберите запись." />;
+  const master = masters.find((item) => item.id === appointment.masterId);
+  const salon = salons.find((item) => item.id === appointment.salonId);
+  return (
+    <div className="portal-block appointment-details">
+      <div className="portal-block-head">
+        <div>
+          <span className="overline">Карточка записи</span>
+          <h2>{appointment.client}</h2>
+        </div>
+        <StatusBadge status={appointment.status} />
+      </div>
+      <div className="details-list">
+        <p><b>Услуга:</b> {serviceName(appointment.serviceId)}</p>
+        <p><b>Дата и время:</b> {appointment.date}, {appointment.time}</p>
+        <p><b>Мастер:</b> {master?.name}</p>
+        <p><b>Салон:</b> {salon?.name}</p>
+        <p><b>Телефон:</b> {appointment.phone}</p>
+        <p><b>Комментарий:</b> {appointment.note}</p>
+      </div>
+      <div className="action-row">
+        <button type="button" onClick={() => onNotifyClient(appointment)}><Bell size={18} /> Оповестить клиента</button>
+        <button type="button" className="danger" onClick={() => onCancel(appointment.id)}><XCircle size={18} /> Отменить запись</button>
+      </div>
+      {mode === 'master' && <p className="helper-text">При отмене статус меняется сразу. В реальном сервисе здесь отправлялось бы SMS или push-уведомление клиенту.</p>}
+    </div>
+  );
+}
+
+function AdminAppointmentList({ appointments, selectedId, onSelect }) {
+  return (
+    <div className="portal-block">
+      <div className="portal-block-head">
+        <div>
+          <span className="overline">Журнал</span>
+          <h2>Записи салона</h2>
+        </div>
+        <MessageSquare size={34} />
+      </div>
+      <div className="admin-list">
+        {appointments.map((appointment) => (
+          <AppointmentRow
+            key={appointment.id}
+            appointment={appointment}
+            active={selectedId === appointment.id}
+            onClick={() => onSelect(appointment.id)}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function NewAppointmentForm({ salon, appointments, onCreate }) {
+  const firstMasterId = salon?.masterIds[0] || masters[0].id;
+  const [draft, setDraft] = useState({
+    masterId: firstMasterId,
+    serviceId: masters.find((master) => master.id === firstMasterId)?.services[0] || 'haircut',
+    client: '',
+    phone: '',
+    date: today,
+    time: '12:00',
+    note: '',
+  });
+
+  const selectedMaster = masters.find((master) => master.id === Number(draft.masterId));
+  const masterServices = selectedMaster?.services || [];
+
+  function updateDraft(key, value) {
+    setDraft((current) => {
+      const next = { ...current, [key]: value };
+      if (key === 'masterId') {
+        const master = masters.find((item) => item.id === Number(value));
+        next.serviceId = master?.services[0] || 'haircut';
+      }
+      return next;
+    });
+  }
+
+  function submit(event) {
+    event.preventDefault();
+    if (!draft.client.trim() || !draft.phone.trim()) {
+      alert('Заполните имя клиента и телефон.');
+      return;
+    }
+
+    const conflict = appointments.some((appointment) => (
+      appointment.masterId === Number(draft.masterId)
+      && appointment.date === draft.date
+      && appointment.time === draft.time
+      && appointment.status !== 'cancelled'
+    ));
+
+    if (conflict) {
+      alert('Это окно уже занято. Выберите другое время или мастера.');
+      return;
+    }
+
+    const appointment = {
+      id: Math.max(0, ...appointments.map((item) => item.id)) + 1,
+      salonId: salon.id,
+      masterId: Number(draft.masterId),
+      serviceId: draft.serviceId,
+      client: draft.client.trim(),
+      phone: draft.phone.trim(),
+      date: draft.date,
+      time: draft.time,
+      duration: 60,
+      status: 'confirmed',
+      note: draft.note.trim() || 'Запись добавлена администратором.',
+    };
+
+    onCreate(appointment);
+    alert(`Новая запись создана: ${appointment.client}, ${serviceName(appointment.serviceId)}, ${appointment.time}.`);
+    setDraft((current) => ({ ...current, client: '', phone: '', note: '' }));
+  }
+
+  return (
+    <form className="new-appointment-form" onSubmit={submit}>
+      <div className="form-title">
+        <CalendarCheck size={22} />
+        <div>
+          <b>Новая запись</b>
+          <span>На свободное окно мастера</span>
+        </div>
+      </div>
+      <SelectField
+        label="Мастер"
+        value={String(draft.masterId)}
+        onChange={(value) => updateDraft('masterId', Number(value))}
+        options={(salon?.masterIds || []).map((id) => {
+          const master = masters.find((item) => item.id === id);
+          return { value: String(id), label: master?.name || `Мастер ${id}` };
+        })}
+      />
+      <SelectField
+        label="Услуга"
+        value={draft.serviceId}
+        onChange={(value) => updateDraft('serviceId', value)}
+        options={masterServices.map((id) => ({ value: id, label: serviceName(id) }))}
+      />
+      <label className="text-field">
+        <span>Клиент</span>
+        <input value={draft.client} onChange={(event) => updateDraft('client', event.target.value)} placeholder="Имя клиента" />
+      </label>
+      <label className="text-field">
+        <span>Телефон</span>
+        <input value={draft.phone} onChange={(event) => updateDraft('phone', event.target.value)} placeholder="+7 900 000-00-00" />
+      </label>
+      <div className="field-grid two compact">
+        <label className="text-field">
+          <span>Дата</span>
+          <input type="date" value={draft.date} onChange={(event) => updateDraft('date', event.target.value)} />
+        </label>
+        <label className="text-field">
+          <span>Время</span>
+          <input type="time" value={draft.time} onChange={(event) => updateDraft('time', event.target.value)} />
+        </label>
+      </div>
+      <label className="text-field">
+        <span>Комментарий</span>
+        <textarea value={draft.note} onChange={(event) => updateDraft('note', event.target.value)} placeholder="Например: клиент просит напомнить за час" />
+      </label>
+      <button type="submit">Добавить запись</button>
+    </form>
+  );
+}
+
+function AdminEditor({ appointment, onUpdate, onCancel, onNotifyClient, onNotifyMaster }) {
+  if (!appointment) return <EmptyMini text="Выберите запись для редактирования." />;
+  return (
+    <div className="portal-block admin-editor">
+      <div className="portal-block-head">
+        <div>
+          <span className="overline">Редактирование</span>
+          <h2>{appointment.client}</h2>
+        </div>
+        <Edit3 size={34} />
+      </div>
+      <div className="field-grid two">
+        <SelectField
+          label="Статус"
+          value={appointment.status}
+          onChange={(value) => onUpdate(appointment.id, { status: value })}
+          options={[
+            { value: 'confirmed', label: 'Подтверждена' },
+            { value: 'pending', label: 'Ожидает' },
+            { value: 'cancelled', label: 'Отменена' },
+          ]}
+        />
+        <label className="text-field">
+          <span>Время</span>
+          <input value={appointment.time} onChange={(event) => onUpdate(appointment.id, { time: event.target.value })} />
+        </label>
+      </div>
+      <label className="text-field wide">
+        <span>Комментарий администратора</span>
+        <textarea value={appointment.note} onChange={(event) => onUpdate(appointment.id, { note: event.target.value })} />
+      </label>
+      <AppointmentDetails appointment={appointment} onCancel={onCancel} onNotifyClient={onNotifyClient} />
+      <div className="action-row">
+        <button type="button" onClick={() => onNotifyMaster(appointment)}><MessageSquare size={18} /> Сообщить мастеру</button>
+        <button type="button" className="danger" onClick={() => onCancel(appointment.id)}><XCircle size={18} /> Отменить от администратора</button>
+      </div>
+    </div>
+  );
+}
+
+function EmptyMini({ text }) {
+  return <div className="empty-mini">{text}</div>;
 }
 
 function PanelTitle({ overline, title, text }) {
